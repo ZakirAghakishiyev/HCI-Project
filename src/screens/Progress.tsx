@@ -36,7 +36,6 @@ export function Progress() {
         <div className="stats">
           <article className="stat"><span className="tiny">Sessions completed</span><b>{user.stats.sessions}</b><span className="tiny">{thisWeek > 0 ? `+${thisWeek} this week` : 'None this week yet'}</span></article>
           <article className="stat"><span className="tiny">Total active time</span><b style={{ fontSize: 22 }}>{durationLabel(user.stats.minutes)}</b><span className="tiny">Recreational pace</span></article>
-          <article className="stat dark"><span className="tiny">Current streak</span><b>{user.stats.streak} wk{user.stats.streak === 1 ? '' : 's'}</b><span className="tiny">Solid consistency</span></article>
           <article className="stat"><span className="tiny">Sports explored</span><b>{user.stats.sports}</b><span className="tiny">{sport ? sportLabel(sport) : 'Pick a sport'}</span></article>
         </div>
         <section className="card pad stack">

@@ -1,7 +1,7 @@
 import type { Achievement, Booking, Preferences, SportId, User, UserStats } from '../types'
 import { ACHIEVEMENT_DEFS } from '../data/options'
 import { getPerson, sessions, snapshotFrom } from '../data/catalog'
-import { computeStreak, onWeekday, weekId } from './dates'
+import { onWeekday, weekId } from './dates'
 import { dayMonth, sportLabel, uid } from './format'
 
 export function blankPrefs(): Preferences {
@@ -25,7 +25,7 @@ export function suggestedGoal(prefs: Preferences): string {
 }
 
 export function emptyStats(): UserStats {
-  return { sessions: 0, minutes: 0, streak: 0, sports: 0, reflections: 0 }
+  return { sessions: 0, minutes: 0, sports: 0, reflections: 0 }
 }
 
 function completed(user: User): Booking[] {
@@ -46,14 +46,12 @@ function describe(id: string, user: User): string {
     return 'You found someone to play with'
   }
   if (id === 'three-sessions') return 'Milestone hit'
-  if (id === 'two-weeks') return 'Habit established'
   return 'Unlocked'
 }
 
 function isUnlocked(id: string, user: User, stats: UserStats): boolean {
   if (id === 'first-game') return stats.sessions >= 1
   if (id === 'three-sessions') return stats.sessions >= 3
-  if (id === 'two-weeks') return stats.streak >= 2
   if (id === 'first-buddy') {
     return completed(user).some((booking) => booking.buddyId) || user.invitations.some((invite) => invite.status === 'accepted')
   }
@@ -66,7 +64,6 @@ export function deriveUser(user: User): User {
   const stats: UserStats = {
     sessions: done.length,
     minutes: done.reduce((sum, booking) => sum + booking.snapshot.minutes, 0),
-    streak: computeStreak(done.map((booking) => new Date(booking.snapshot.startsAt))),
     sports: sports.size,
     reflections: user.feedback.length,
   }

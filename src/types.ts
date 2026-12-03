@@ -102,7 +102,6 @@ export interface AppNotification {
 export interface UserStats {
   sessions: number
   minutes: number
-  streak: number
   sports: number
   reflections: number
 }
