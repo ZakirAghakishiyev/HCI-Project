@@ -33,18 +33,6 @@ export function weekId(d: Date): string {
   return `${x.getFullYear()}-${x.getMonth()}-${x.getDate()}`
 }
 
-export function computeStreak(dates: Date[], now = new Date()): number {
-  const keys = new Set(dates.map(weekId))
-  const cursor = startOfWeek(now)
-  if (!keys.has(weekId(cursor))) cursor.setDate(cursor.getDate() - 7)
-  let count = 0
-  while (keys.has(weekId(cursor))) {
-    count += 1
-    cursor.setDate(cursor.getDate() - 7)
-  }
-  return count
-}
-
 export function dayDiff(target: Date, now = new Date()): number {
   const a = new Date(now)
   a.setHours(0, 0, 0, 0)

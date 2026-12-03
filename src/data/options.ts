@@ -59,7 +59,6 @@ export const ACHIEVEMENT_DEFS: { id: string; title: string; detail: string }[] =
   { id: 'first-game', title: 'First Game Back', detail: 'Ready to unlock' },
   { id: 'first-buddy', title: 'First Buddy Match', detail: 'Play with someone' },
   { id: 'three-sessions', title: '3 Sessions Done', detail: 'Three easy hours' },
-  { id: 'two-weeks', title: '2 Wks Consistent', detail: 'Show up two weeks running' },
 ]
 
 export function levelFilterLabel(id: SkillLevel): string {
