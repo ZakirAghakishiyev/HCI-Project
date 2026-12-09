@@ -102,6 +102,7 @@ export function Profile() {
           <div className="card pad stack">
             <div className="between"><span>Max session price</span><b>{money(user.preferences.maxPrice)} limit</b></div>
             <input className="range" type="range" min={0} max={20} step={0.5} value={user.preferences.maxPrice} aria-label="Maximum session price" onChange={(event) => persistBudget(Number(event.target.value), user.preferences.maxDistance)} />
+            <button className="row-link" onClick={() => navigate('/schedule')}><span><small>My timetable</small><strong>{user.schedule.length ? 'Lectures, shifts, and plans' : 'Add your week'}</strong></span><ChevronRight /></button>
             <button className="row-link" onClick={() => setSheet('times')}><span><small>Preferred play times</small><strong>{formatTimes(user.preferences.times)}</strong></span><ChevronRight /></button>
             <button className="row-link" onClick={() => setSheet('notes')}><span><small>Notification preferences</small><strong>{notifyLabel(user.preferences.notifications)}</strong></span><ChevronRight /></button>
           </div>

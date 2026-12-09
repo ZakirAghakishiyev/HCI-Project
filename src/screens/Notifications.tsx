@@ -13,11 +13,13 @@ export function Notifications() {
     <Shell>
       <TopBar back={() => navigate(-1)} title="Notifications" />
       <div className="stack">
-        {user.notifications.length === 0 && <p className="tiny">Nothing waiting. We’ll only nudge you about buddies, flex, and sessions you asked for.</p>}
+        {user.notifications.length === 0 && <p className="tiny">Nothing waiting. We’ll only nudge you about buddies, flex, free time in your week, and sessions you asked for.</p>}
         {user.notifications.map((item) => (
-          <Link key={item.id} to={item.href || '/home'} className="card pad stack">
+          <Link key={item.id} to={item.href || '/home'} className={item.tone === 'free-time' ? 'card pad stack free-note' : 'card pad stack'}>
+            {item.tone === 'free-time' ? <span className="pill">Timetable</span> : null}
             <b>{item.title}</b>
             <p className="tiny">{item.body}</p>
+            {item.tone === 'free-time' ? <b>See activities</b> : null}
           </Link>
         ))}
       </div>

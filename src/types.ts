@@ -97,6 +97,20 @@ export interface AppNotification {
   createdAt: string
   read: boolean
   href?: string
+  tone?: 'free-time'
+}
+
+export type ScheduleKind = 'class' | 'study' | 'work' | 'social' | 'errand' | 'personal'
+
+export type ScheduleSource = 'manual' | 'apple' | 'google' | 'microsoft'
+
+export interface ScheduleBlock {
+  id: string
+  title: string
+  kind: ScheduleKind
+  startsAt: string
+  endsAt: string
+  source: ScheduleSource
 }
 
 export interface UserStats {
@@ -123,6 +137,9 @@ export interface User {
   invitations: Invitation[]
   feedback: Feedback[]
   notifications: AppNotification[]
+  schedule: ScheduleBlock[]
+  /** Free windows we already turned into a notification, so the same gap is not sent twice. */
+  freeWindowsNoted: string[]
   achievements: Achievement[]
   stats: UserStats
   weeklyGoal: number
