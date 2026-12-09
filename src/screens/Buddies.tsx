@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { SkillLevel, SportId, TimePref } from '../types'
 import { LEVELS, SPORT_ORDER, TIMES } from '../data/options'
 import { getSession } from '../data/catalog'
@@ -8,17 +8,32 @@ import { sportLabel } from '../lib/format'
 import { Avatar, Button, Shell, useTitle } from '../components/ui'
 import { useApp } from '../store/store'
 
+const SPORT_CHOICES: Array<SportId | 'all'> = ['all', 'badminton', 'football', 'tennis', 'basketball', 'running', 'swimming']
+const LEVEL_CHOICES: Array<SkillLevel | 'all'> = ['all', 'starting', 'recreational', 'intermediate', 'advanced']
+const TIME_CHOICES: Array<TimePref | 'all'> = ['all', 'weekday-mornings', 'weekday-evenings', 'weekends', 'flexible']
+
+function readChoice<T extends string>(value: string | null, allowed: T[], fallback: T): T {
+  return value && allowed.includes(value as T) ? (value as T) : fallback
+}
+
 export function Buddies() {
   useTitle('Sport buddies')
   const { user, sendInvite } = useApp()
   const navigate = useNavigate()
-  const [sport, setSport] = useState<SportId | 'all'>(user?.preferences.sports[0] ?? 'all')
-  const [level, setLevel] = useState<SkillLevel | 'all'>(user?.preferences.level ?? 'all')
-  const [time, setTime] = useState<TimePref | 'all'>(user?.preferences.times[0] ?? 'all')
+  const [params, setParams] = useSearchParams()
   const [menu, setMenu] = useState<'sport' | 'level' | 'time' | null>(null)
   if (!user) return null
+  const sport = readChoice(params.get('sport'), SPORT_CHOICES, user.preferences.sports[0] ?? 'all')
+  const level = readChoice(params.get('level'), LEVEL_CHOICES, user.preferences.level ?? 'all')
+  const time = readChoice(params.get('time'), TIME_CHOICES, user.preferences.times[0] ?? 'all')
   const list = matchBuddies(user, { sport, level, time })
-  const timeLabel = time === 'all' ? 'Any time' : time === 'weekday-evenings' ? 'Thursday Eve' : TIMES.find((item) => item.id === time)?.title
+  const timeLabel = time === 'all' ? 'Any time' : TIMES.find((item) => item.id === time)?.title
+  function choose(key: 'sport' | 'level' | 'time', value: string) {
+    const next = new URLSearchParams(params)
+    next.set(key, value)
+    setParams(next, { replace: true })
+    setMenu(null)
+  }
 
   return (
     <Shell nav>
@@ -36,9 +51,9 @@ export function Buddies() {
           <button className="chip on" onClick={() => setMenu(menu === 'level' ? null : 'level')}>{level === 'all' ? 'Any level' : LEVELS.find((item) => item.id === level)?.title} ▾</button>
           <button className="chip on" onClick={() => setMenu(menu === 'time' ? null : 'time')}>{timeLabel} ▾</button>
         </div>
-        {menu === 'sport' && <div className="cluster">{SPORT_ORDER.map((item) => <button key={item} className={sport === item ? 'chip navy' : 'chip'} onClick={() => { setSport(item); setMenu(null) }}>{sportLabel(item)}</button>)}<button className="chip" onClick={() => { setSport('all'); setMenu(null) }}>All</button></div>}
-        {menu === 'level' && <div className="cluster">{LEVELS.map((item) => <button key={item.id} className={level === item.id ? 'chip navy' : 'chip'} onClick={() => { setLevel(item.id); setMenu(null) }}>{item.title}</button>)}<button className="chip" onClick={() => { setLevel('all'); setMenu(null) }}>Any</button></div>}
-        {menu === 'time' && <div className="cluster">{TIMES.map((item) => <button key={item.id} className={time === item.id ? 'chip navy' : 'chip'} onClick={() => { setTime(item.id); setMenu(null) }}>{item.title}</button>)}<button className="chip" onClick={() => { setTime('all'); setMenu(null) }}>Any</button></div>}
+        {menu === 'sport' && <div className="cluster">{SPORT_ORDER.map((item) => <button key={item} className={sport === item ? 'chip navy' : 'chip'} onClick={() => choose('sport', item)}>{sportLabel(item)}</button>)}<button className="chip" onClick={() => choose('sport', 'all')}>All</button></div>}
+        {menu === 'level' && <div className="cluster">{LEVELS.map((item) => <button key={item.id} className={level === item.id ? 'chip navy' : 'chip'} onClick={() => choose('level', item.id)}>{item.title}</button>)}<button className="chip" onClick={() => choose('level', 'all')}>Any</button></div>}
+        {menu === 'time' && <div className="cluster">{TIMES.map((item) => <button key={item.id} className={time === item.id ? 'chip navy' : 'chip'} onClick={() => choose('time', item.id)}>{item.title}</button>)}<button className="chip" onClick={() => choose('time', 'all')}>Any</button></div>}
         <p className="tiny">Looking for returning buddies? <b style={{ color: 'var(--ink)' }}>{list.length} {list.length === 1 ? 'match' : 'matches'} near campus</b></p>
         <div className="stack">
           {list.map((person, index) => {
