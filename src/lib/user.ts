@@ -3,6 +3,7 @@ import { ACHIEVEMENT_DEFS } from '../data/options'
 import { getPerson, sessions, snapshotFrom } from '../data/catalog'
 import { onWeekday, weekId } from './dates'
 import { dayMonth, sportLabel, uid } from './format'
+import { studentWeekSchedule } from './schedule'
 
 export function blankPrefs(): Preferences {
   return {
@@ -100,7 +101,14 @@ export function deriveUser(user: User): User {
       },
     }
   })
-  return { ...user, bookings, stats, achievements }
+  return {
+    ...user,
+    bookings,
+    stats,
+    achievements,
+    schedule: Array.isArray(user.schedule) ? user.schedule : [],
+    freeWindowsNoted: Array.isArray(user.freeWindowsNoted) ? user.freeWindowsNoted : [],
+  }
 }
 
 export function journeyStage(user: User): 1 | 2 | 3 {
@@ -200,6 +208,8 @@ export function createBlankUser(input: { name: string; email: string; password: 
     stats: emptyStats(),
     weeklyGoal: 1,
     savedSessionIds: [],
+    schedule: [],
+    freeWindowsNoted: [],
     joinedAt: new Date().toISOString(),
   }
 }
@@ -305,6 +315,8 @@ export function createAlex(): User {
     stats: emptyStats(),
     weeklyGoal: 1,
     savedSessionIds: [],
+    schedule: studentWeekSchedule(),
+    freeWindowsNoted: [],
     joinedAt: lastMonday.toISOString(),
   }
   return user

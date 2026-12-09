@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Bell, Flag, Sparkles } from 'lucide-react'
+import { ArrowRight, Bell, CalendarDays, ChevronRight, Flag, Sparkles } from 'lucide-react'
 import { Avatar, ButtonLink, SessionCard, Shell, SportIcon, useTitle } from '../components/ui'
 import { HomeWeatherSection } from '../components/weather'
 import { useApp } from '../store/store'
 import { matchBuddies, recommendSessions } from '../lib/filter'
 import { filterSessions } from '../lib/filter'
 import { sessions } from '../data/catalog'
-import { firstName, greeting, money, relativeLabel, sportLabel, whenShort } from '../lib/format'
+import { firstName, greeting, money, relativeLabel, sportLabel, whenRange, whenShort } from '../lib/format'
 import { journeyStage, upcomingOf } from '../lib/user'
+import { activitiesPath, findSuggestibleWindow } from '../lib/schedule'
 import { assessSessionWeather } from '../lib/weather/assessment'
 import { useWeather } from '../hooks/useWeather'
 
@@ -27,6 +28,7 @@ export function Home() {
   const nextLocked = user.achievements.find((item) => !item.unlocked)
   const latest = [...user.achievements].reverse().find((item) => item.unlocked)
   const unread = user.notifications.filter((item) => !item.read).length
+  const free = findSuggestibleWindow(user)
   const hints: Record<number, string> = {
     1: `Pick any session under ${money(user.preferences.maxPrice)}. Rackets, hosts, and an easy welcome are included where it says so.`,
     2: 'Invite someone who is also coming back. You do not have to walk in alone.',
@@ -48,6 +50,16 @@ export function Home() {
             <Link to="/profile" aria-label="Profile"><Avatar src={user.avatar} name={user.name} size={42} /></Link>
           </div>
         </header>
+
+        {free ? (
+          <Link to={activitiesPath(free)} className="free-banner">
+            <span>
+              <b>Free time spotted</b>
+              <p>{whenRange(free.startsAt, free.endsAt)} is open in your timetable. Would you like to see possible activities?</p>
+            </span>
+            <ChevronRight size={18} />
+          </Link>
+        ) : null}
 
         <section className="navy-card">
           <div className="live-pill"><i /> Local Play Pass · Student Match</div>
@@ -97,6 +109,13 @@ export function Home() {
             })}
           </div>
           <p className="tiny">{hints[stage]}</p>
+          <Link to="/schedule" className="banner-next">
+            <div>
+              <div className="tiny">Your timetable</div>
+              <b>{user.schedule.length ? 'Lectures, shifts, and plans' : 'Add your week'}</b>
+            </div>
+            <CalendarDays size={18} />
+          </Link>
         </section>
 
         <section className="stack">

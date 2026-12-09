@@ -71,7 +71,7 @@ export function IconButton({ label, children, className, type = 'button', ...pro
 const TABS = [
   { to: '/home', label: 'Home', icon: Home, on: (path: string) => path.startsWith('/home') },
   { to: '/explore', label: 'Explore', icon: Compass, on: (path: string) => ['/explore', '/buddies', '/sessions', '/filters'].some((item) => path.startsWith(item)) || path.includes('/forecast') || path.includes('/alternatives') },
-  { to: '/my-sessions', label: 'My Sessions', icon: CalendarDays, on: (path: string) => path.startsWith('/my-sessions') || path.startsWith('/reschedule') },
+  { to: '/my-sessions', label: 'My Sessions', icon: CalendarDays, on: (path: string) => path.startsWith('/my-sessions') || path.startsWith('/reschedule') || path.startsWith('/schedule') },
   { to: '/progress', label: 'Progress', icon: TrendingUp, on: (path: string) => path.startsWith('/progress') || path.startsWith('/check-in') },
   { to: '/profile', label: 'Profile', icon: UserRound, on: (path: string) => path.startsWith('/profile') || path.startsWith('/notifications') },
 ]

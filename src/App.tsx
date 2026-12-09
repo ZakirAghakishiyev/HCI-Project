@@ -18,6 +18,8 @@ import { CheckIn } from './screens/CheckIn'
 import { Progress } from './screens/Progress'
 import { Profile } from './screens/Profile'
 import { Notifications } from './screens/Notifications'
+import { Schedule } from './screens/Schedule'
+import { FreeActivities } from './screens/FreeActivities'
 import { SessionForecast } from './screens/SessionForecast'
 import { WeatherAlternatives } from './screens/WeatherAlternatives'
 
@@ -66,6 +68,8 @@ export default function App() {
         <Route path="/progress" element={<RequireReady><Progress /></RequireReady>} />
         <Route path="/profile" element={<RequireReady><Profile /></RequireReady>} />
         <Route path="/notifications" element={<RequireReady><Notifications /></RequireReady>} />
+        <Route path="/schedule" element={<RequireReady><Schedule /></RequireReady>} />
+        <Route path="/schedule/activities" element={<RequireReady><FreeActivities /></RequireReady>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {toast ? <div className="toast" role="status">{toast}</div> : null}

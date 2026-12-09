@@ -1,13 +1,15 @@
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import type { FilterState, Preferences, User } from '../types'
+import type { FilterState, Preferences, ScheduleKind, User } from '../types'
 import { getPerson, getSession, shortSnapshot, snapshotFrom } from '../data/catalog'
 import { filtersFromPrefs } from '../lib/filter'
 import { createAlex, createBlankUser, deriveUser, suggestedGoal } from '../lib/user'
 import { uid } from '../lib/format'
+import { activitiesPath, activityIssue, findSuggestibleWindow, freeWindowNotification, studentWeekSchedule } from '../lib/schedule'
 import { getWeatherForecast } from '../lib/weather/service'
 import { collectWeatherNotifications } from '../lib/weather/notifications'
 
 const STORAGE_KEY = 'back-in-play-v2'
+const pendingFreeNotes = new Set<string>()
 
 interface Persisted {
   version: 2
@@ -36,13 +38,22 @@ function reducer(state: Persisted, action: Action): Persisted {
   return state
 }
 
+function seedAlexSchedule(user: User): User {
+  if (user.id !== 'user-alex' || Array.isArray(user.schedule)) return user
+  return {
+    ...user,
+    schedule: studentWeekSchedule(),
+    freeWindowsNoted: Array.isArray(user.freeWindowsNoted) ? user.freeWindowsNoted : [],
+  }
+}
+
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Persisted
       if (parsed.version === 2 && Array.isArray(parsed.users) && parsed.users.length) {
-        return { ...parsed, users: parsed.users.map((user) => deriveUser(user)) }
+        return { ...parsed, users: parsed.users.map((user) => deriveUser(seedAlexSchedule(user))) }
       }
     }
   } catch {
@@ -84,6 +95,9 @@ interface AppContextValue {
   markNotificationsRead: () => void
   toggleSave: (sessionId: string) => void
   persistBudget: (maxPrice: number, maxDistance: number) => void
+  addScheduleBlock: (input: { title: string; kind: ScheduleKind; startsAt: string; endsAt: string }) => string | null
+  updateScheduleBlock: (id: string, input: { title: string; kind: ScheduleKind; startsAt: string; endsAt: string }) => string | null
+  removeScheduleBlock: (id: string) => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -160,6 +174,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer)
     }
   }, [weatherSyncKey])
+
+  const scheduleSyncKey = user
+    ? [
+        user.id,
+        user.preferences.notifications,
+        user.preferences.maxPrice,
+        user.preferences.maxDistance,
+        user.preferences.sports.join(','),
+        user.freeWindowsNoted.join(','),
+        user.schedule.map((block) => `${block.id}:${block.startsAt}:${block.endsAt}`).join(','),
+        user.bookings
+          .filter((booking) => booking.status === 'upcoming')
+          .map((booking) => `${booking.id}:${booking.sessionId}:${booking.snapshot.startsAt}:${booking.snapshot.endsAt}`)
+          .join(','),
+      ].join('|')
+    : ''
+
+  useEffect(() => {
+    if (!user || !scheduleSyncKey || user.preferences.notifications === 'paused') return
+    const freeWindow = findSuggestibleWindow(user)
+    if (!freeWindow || user.freeWindowsNoted.includes(freeWindow.key)) return
+    const href = activitiesPath(freeWindow)
+    const notedKey = freeWindow.key
+    const guardKey = `${user.id}:${notedKey}`
+    if (pendingFreeNotes.has(guardKey)) return
+    pendingFreeNotes.add(guardKey)
+    const note = freeWindowNotification(freeWindow)
+    dispatch({
+      type: 'patch-user',
+      userId: user.id,
+      patch: (current) => {
+        if (current.preferences.notifications === 'paused') return current
+        if (current.freeWindowsNoted.includes(notedKey)) return current
+        if (current.notifications.some((item) => item.tone === 'free-time' && item.href === href)) {
+          return { ...current, freeWindowsNoted: [...current.freeWindowsNoted, notedKey] }
+        }
+        return {
+          ...current,
+          freeWindowsNoted: [...current.freeWindowsNoted, notedKey],
+          notifications: [note, ...current.notifications],
+        }
+      },
+    })
+  }, [scheduleSyncKey])
 
   const notify = (message: string) => {
     setToast(message)
@@ -469,6 +527,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFilters({ maxPrice, distance: maxDistance >= 5 ? null : maxDistance })
   }
 
+  const addScheduleBlock = (input: { title: string; kind: ScheduleKind; startsAt: string; endsAt: string }) => {
+    if (!user) return 'Sign in to edit your week.'
+    const issue = activityIssue(user, input)
+    if (issue) return issue
+    const id = uid('slot')
+    patch(user.id, (current) => ({
+      ...current,
+      schedule: [
+        ...current.schedule,
+        { id, title: input.title.trim(), kind: input.kind, startsAt: input.startsAt, endsAt: input.endsAt, source: 'manual' as const },
+      ],
+    }))
+    notify('Added to your week.')
+    return null
+  }
+
+  const updateScheduleBlock = (id: string, input: { title: string; kind: ScheduleKind; startsAt: string; endsAt: string }) => {
+    if (!user) return 'Sign in to edit your week.'
+    if (!user.schedule.some((block) => block.id === id)) return 'That activity is no longer on your week.'
+    const issue = activityIssue(user, input, id)
+    if (issue) return issue
+    patch(user.id, (current) => ({
+      ...current,
+      schedule: current.schedule.map((block) =>
+        block.id === id ? { ...block, title: input.title.trim(), kind: input.kind, startsAt: input.startsAt, endsAt: input.endsAt } : block,
+      ),
+    }))
+    notify('Activity updated.')
+    return null
+  }
+
+  const removeScheduleBlock = (id: string) => {
+    if (!user) return
+    patch(user.id, (current) => ({ ...current, schedule: current.schedule.filter((block) => block.id !== id) }))
+    notify('Removed from your week.')
+  }
+
   const value: AppContextValue = {
     user,
     filters,
@@ -495,6 +590,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     markNotificationsRead,
     toggleSave,
     persistBudget,
+    addScheduleBlock,
+    updateScheduleBlock,
+    removeScheduleBlock,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
