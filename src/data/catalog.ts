@@ -5,12 +5,15 @@ import type {
   Person,
   Session,
   SessionSnapshot,
+  SkillLevel,
   SportId,
   Venue,
   VenueSetting,
 } from '../types'
 import { SPORT_META } from './options'
 import { atNext } from '../lib/dates'
+import { extraPeople } from './extra-people'
+import { EXTRA_SESSIONS } from './extra-sessions'
 
 export const venues: Venue[] = [
   {
@@ -125,7 +128,7 @@ export const hosts: Host[] = [
   },
 ]
 
-export const people: Person[] = [
+const corePeople: Person[] = [
   {
     id: 'sam',
     name: 'Sam',
@@ -360,6 +363,8 @@ export const people: Person[] = [
   },
 ]
 
+export const people: Person[] = [...corePeople, ...extraPeople]
+
 const GUARANTEE: Record<SportId, string> = {
   badminton: 'You do not need to be at your previous level — just come to hit some shuttles and move.',
   football: 'You do not need to be match-fit — just come for an easy kickabout.',
@@ -501,7 +506,7 @@ function build(draft: Draft): Session {
   }
 }
 
-export const sessions: Session[] = [
+const coreSessions: Session[] = [
   build({
     id: 'badminton-outdoor',
     sport: 'badminton',
@@ -889,6 +894,43 @@ export const sessions: Session[] = [
     rank: 15,
     attendeeIds: ['priya'],
   }),
+]
+
+const LEVEL_LABEL: Record<SkillLevel, string> = {
+  starting: 'Starting again',
+  recreational: 'Recreational',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+}
+
+function gearNote(sport: SportId, included: boolean): string {
+  if (sport === 'running') return 'Nothing to hire. Trainers and a top are enough.'
+  if (sport === 'swimming') return included ? 'A float or kickboard is by the pool if you want one.' : 'Bring goggles if you use them. There is no hire desk.'
+  if (sport === 'football') return included ? 'Bibs and a ball are included.' : 'Bring a light and a dark top. Balls are shared.'
+  if (sport === 'basketball') return included ? 'Balls are provided.' : 'Two balls are in the cage. Bring one if you prefer your own.'
+  if (sport === 'badminton') return included ? 'Racket hire and shuttlecocks are included.' : 'Shuttlecocks are shared. Bring a racket if you can.'
+  return included ? 'Loan rackets are included.' : 'Bring a racket if you can. Two loan rackets are at reception.'
+}
+
+function attendeesFor(sport: SportId, index: number): string[] {
+  const pool = people.filter((person) => person.sports.includes(sport)).map((person) => person.id)
+  if (!pool.length) return []
+  const first = pool[index % pool.length]
+  const second = pool[(index + 3) % pool.length]
+  return first === second ? [first] : [first, second]
+}
+
+export const sessions: Session[] = [
+  ...coreSessions,
+  ...EXTRA_SESSIONS.map((row, index) =>
+    build({
+      ...row,
+      levelLabel: LEVEL_LABEL[row.level],
+      equipmentNote: gearNote(row.sport, row.equipmentIncluded),
+      rank: 20 + index,
+      attendeeIds: attendeesFor(row.sport, index),
+    }),
+  ),
 ]
 
 export function getSession(id: string): Session | undefined {
